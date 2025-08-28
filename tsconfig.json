@@ -1,0 +1,13 @@
+{
+  "files": [],
+  "references": [
+    { "path": "./tsconfig.app.json" },
+    { "path": "./tsconfig.node.json" }
+  ],
+  // "compilerOptions": {
+  //   "allowJs": true,        // Allow JavaScript files in a TypeScript project
+  //   "checkJs": false,       // Prevent unnecessary checks on JS files
+  //   "jsx": "react-jsx"      // Ensure React JSX support (Vite uses "react-jsx")
+  // },
+  // "include": ["src"]
+}

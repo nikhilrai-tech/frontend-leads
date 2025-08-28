@@ -1,0 +1,308 @@
+
+
+
+// import { useState, useEffect } from "react";
+// import { Check, AlertCircle } from "lucide-react";
+
+// export default function Subscription() {
+//   const [loading, setLoading] = useState(false);
+//   const [message, setMessage] = useState("");
+//   const [messageType, setMessageType] = useState("error"); // "error" or "success"
+//   const [plans, setPlans] = useState([]);
+//   const [defaultCard, setDefaultCard] = useState(null);
+
+//   const TOKEN = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0b2tlbl90eXBlIjoiYWNjZXNzIiwiZXhwIjoxNzQ2ODU5NzE3LCJpYXQiOjE3NDY4NTYxMTcsImp0aSI6IjZlMGZkODY2N2VhNDRkMWViNjJkODQxOWJjMDA3NTUyIiwidXNlcl9pZCI6IjNiYjE2NTZlLTY5NzItNDg4ZC1hMGRlLWQ3NDdkNGFiMzUyYyJ9.olRCfpffQiRTcV81shI-K0F7fqmAqO3f-n6l402CGZ0";
+
+//   useEffect(() => {
+//     const loadRazorpay = async () => {
+//       const script = document.createElement('script');
+//       script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+//       script.async = true;
+      
+//       script.onerror = () => {
+//         showMessage("Failed to load payment gateway. Please refresh the page.", "error");
+//       };
+
+//       document.body.appendChild(script);
+//       return () => {
+//         document.body.removeChild(script);
+//       };
+//     };
+
+//     loadRazorpay();
+//     fetchPlans();
+//     fetchDefaultCard();
+//   }, []);
+
+//   const showMessage = (text, type = 'error') => {
+//     setMessage(text);
+//     setMessageType(type);
+//     if (type === 'success') {
+//       setTimeout(() => setMessage(''), 5000);
+//     }
+//   };
+
+//   const fetchPlans = async () => {
+//     try {
+//       const response = await fetch("http://127.0.0.1:8000/subscription/get_subscription_plans/");
+//       if (!response.ok) throw new Error("Failed to fetch subscription plans");
+//       const data = await response.json();
+//       console.log("Fetched Plans:", data);
+//       setPlans(data);
+//     } catch (error) {
+//       console.error("Error fetching plans:", error);
+//       showMessage("Error fetching subscription plans.");
+//     }
+//   };
+
+//   const fetchDefaultCard = async () => {
+//     try {
+//       const response = await fetch("http://127.0.0.1:8000/subscription/", {
+//         headers: {
+//           Authorization: `Bearer ${TOKEN}`,
+//           'Content-Type': 'application/json'
+//         },
+//       });
+//       if (!response.ok) throw new Error("Failed to fetch saved cards");
+      
+//       const data = await response.json();
+//       console.log("Fetched Saved Cards:", data);
+      
+//       if (data.results && data.results.length > 0) {
+//         setDefaultCard(data.results[0]);
+//       }
+//     } catch (error) {
+//       console.error("Error fetching saved cards:", error);
+//       showMessage("Error fetching saved cards.");
+//     }
+//   };
+
+//   const handleChoosePlan = async (planId) => {
+//     if (!defaultCard) {
+//       showMessage("Please add a payment method first.");
+//       return;
+//     }
+
+//     setLoading(true);
+//     showMessage("");
+
+//     try {
+//       console.log("Initiating subscription for plan:", planId);
+      
+//       const response = await fetch("http://localhost:8000/choose_subscription_plan/", {
+//         method: "POST",
+//         headers: {
+//           "Content-Type": "application/json",
+//           Authorization: `Bearer ${TOKEN}`,
+//         },
+//         body: JSON.stringify({
+//           plan_id: planId,
+//           payment_method_id: defaultCard.id
+//         }),
+//       });
+
+//       const orderData = await response.json();
+//       console.log("Order Response:", orderData);
+
+//       if (!response.ok) {
+//         throw new Error(orderData.error || "Failed to create subscription");
+//       }
+
+//       openRazorpayCheckout(orderData);
+//     } catch (error) {
+//       console.error("Subscription error:", error);
+//       showMessage(error.message || "Failed to process subscription");
+//       setLoading(false);
+//     }
+//   };
+
+//   const openRazorpayCheckout = (orderData) => {
+//     try {
+//       const options = {
+//         key: "rzp_test_1mgcJtawutm2jI",
+//         amount: orderData.amount * 100,
+//         currency: "INR",  
+//         name: "Your Company Name",
+//         description: "Subscription Payment",
+//         order_id: orderData.razorpay_order_id,
+//         prefill: {
+//           name: orderData.name || "",
+//           email: orderData.user_email || "",
+//           contact: orderData.contact || "",
+//           method: "card",
+//         },
+//         remember_customer: true,
+//         recurring: true,
+//         handler: function(response) {
+//           verifyPayment(response, orderData.subscription_id);
+//         },
+//         modal: {
+//           ondismiss: function() {
+//             setLoading(false);
+//             showMessage("Payment cancelled by user", "error");
+//           },
+//           confirm_close: true,
+//           escape: false
+//         },
+//         theme: {
+//           color: "#3399cc"
+//         }
+//       };
+
+//       const rzp = new window.Razorpay(options);
+      
+//       rzp.on('payment.failed', function(response) {
+//         console.error('Payment Failed:', response.error);
+//         showMessage(`Payment failed: ${response.error.description}`, "error");
+//         setLoading(false);
+//       });
+
+//       rzp.on('payment.error', function(error) {
+//         console.error('Payment Error:', error);
+//         showMessage(error.description || 'Payment failed', "error");
+//         setLoading(false);
+//       });
+
+//       rzp.open();
+//     } catch (error) {
+//       console.error("Error opening Razorpay:", error);
+//       showMessage("Failed to open payment window", "error");
+//       setLoading(false);
+//     }
+//   };
+
+//   const verifyPayment = async (response, subscriptionId) => {
+//     try {
+//       console.log("Verifying payment with data:", {
+//         razorpay_payment_id: response.razorpay_payment_id,
+//         razorpay_order_id: response.razorpay_order_id,
+//         razorpay_signature: response.razorpay_signature,
+//         subscription_id: subscriptionId
+//       });
+
+//       const verifyResponse = await fetch("http://127.0.0.1:8000/verify_payment/", {
+//         method: "POST",
+//         headers: {
+//           "Content-Type": "application/json",
+//           Authorization: `Bearer ${TOKEN}`,
+//         },
+//         body: JSON.stringify({
+//           razorpay_payment_id: response.razorpay_payment_id,
+//           razorpay_order_id: response.razorpay_order_id,
+//           razorpay_signature: response.razorpay_signature,
+//           subscription_id: subscriptionId
+//         }),
+//       });
+
+//       const data = await verifyResponse.json();
+//       console.log("Verification response:", data);
+      
+//       if (verifyResponse.ok) {
+//         showMessage("Payment successful! Your subscription is now active.", "success");
+//         setTimeout(() => window.location.reload(), 2000);
+//       } else {
+//         throw new Error(data.error || "Payment verification failed");
+//       }
+//     } catch (error) {
+//       console.error("Verification error:", error);
+//       showMessage(error.message || "Payment verification failed", "error");
+//     } finally {
+//       setLoading(false);
+//     }
+//   };
+
+//   const formatPrice = (price) => {
+//     return new Intl.NumberFormat('en-IN', {
+//       style: 'currency',
+//       currency: 'INR',
+//       minimumFractionDigits: 0,
+//       maximumFractionDigits: 0,
+//     }).format(price);
+//   };
+
+//   return (
+//     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+//       <h1 className="text-2xl font-bold mb-6">Choose Your Subscription Plan</h1>
+
+//       {message && (
+//         <div className={`mb-6 p-4 rounded-md flex items-start ${
+//           messageType === 'success' 
+//             ? "bg-green-50 text-green-700 border border-green-200"
+//             : "bg-red-50 text-red-700 border border-red-200"
+//         }`}>
+//           {messageType === 'success' ? (
+//             <Check className="w-5 h-5 mr-2 flex-shrink-0" />
+//           ) : (
+//             <AlertCircle className="w-5 h-5 mr-2 flex-shrink-0" />
+//           )}
+//           <span>{message}</span>
+//         </div>
+//       )}
+
+//       {defaultCard && (
+//         <div className="mb-6 p-4 bg-gray-50 rounded-md border border-gray-200">
+//           <h2 className="text-lg font-medium mb-2">Payment Method</h2>
+//           <div className="text-gray-600">
+//             <p className="flex items-center">
+//               <span className="mr-2">💳</span>
+//               <span>Card ending in {defaultCard.card_last4}</span>
+//             </p>
+//             {defaultCard.expiry && (
+//               <p className="text-sm mt-1">
+//                 Expires: {defaultCard.expiry}
+//               </p>
+//             )}
+//           </div>
+//         </div>
+//       )}
+
+//       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+//         {plans.map((plan) => (
+//           <div
+//             key={plan.id}
+//             className="bg-white rounded-lg border border-gray-200 shadow-sm overflow-hidden hover:shadow-lg transition-shadow duration-300"
+//           >
+//             <div className="p-6">
+//               <div className="text-center">
+//                 <h3 className="text-xl font-semibold text-gray-900">{plan.name}</h3>
+//                 <div className="mt-4">
+//                   <span className="text-4xl font-bold text-gray-900">
+//                     {formatPrice(plan.price)}
+//                   </span>
+//                   <span className="text-gray-500 ml-2">/month</span>
+//                 </div>
+//                 {plan.description && (
+//                   <p className="mt-4 text-gray-500">{plan.description}</p>
+//                 )}
+//               </div>
+              
+//               <div className="mt-6">
+//                 <button
+//                   className={`w-full px-4 py-2 rounded-md text-center font-medium transition-colors duration-200 ${
+//                     loading
+//                       ? "bg-gray-300 cursor-not-allowed"
+//                       : "bg-blue-600 text-white hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+//                   }`}
+//                   onClick={() => handleChoosePlan(plan.id)}
+//                   disabled={loading}
+//                 >
+//                   {loading ? (
+//                     <span className="flex items-center justify-center">
+//                       <svg className="animate-spin -ml-1 mr-3 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+//                         <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+//                         <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+//                       </svg>
+//                       Processing...
+//                     </span>
+//                   ) : (
+//                     "Subscribe Now"
+//                   )}
+//                 </button>
+//               </div>
+//             </div>
+//           </div>
+//         ))}
+//       </div>
+//     </div>
+//   );
+// }
